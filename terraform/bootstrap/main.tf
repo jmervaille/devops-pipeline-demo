@@ -36,10 +36,14 @@ variable "project" {
   default = "devops-pipeline-demo"
 }
 
-variable "github_repo" {
-  description = "GitHub repository allowed to assume the roles (owner/name)"
+variable "github_sub_prefix" {
+  description = <<-EOT
+    Prefix of the GitHub OIDC "sub" claim. GitHub now issues an immutable subject that embeds
+    the owner and repository numeric IDs, which prevents hijacking after a rename or recreation.
+    Retrieve it with: gh api repos/OWNER/REPO/actions/oidc/customization/sub
+  EOT
   type        = string
-  default     = "jmervaille/devops-pipeline-demo"
+  default     = "repo:jmervaille@111419614/devops-pipeline-demo@1515592386"
 }
 
 data "aws_caller_identity" "current" {}
@@ -128,7 +132,7 @@ data "aws_iam_policy_document" "trust_plan" {
     condition {
       test     = "StringEquals"
       variable = "${local.oidc_host}:sub"
-      values   = ["repo:${var.github_repo}:pull_request"]
+      values   = ["${var.github_sub_prefix}:pull_request"]
     }
   }
 }
@@ -148,7 +152,7 @@ data "aws_iam_policy_document" "trust_deploy" {
     condition {
       test     = "StringEquals"
       variable = "${local.oidc_host}:sub"
-      values   = ["repo:${var.github_repo}:ref:refs/heads/main"]
+      values   = ["${var.github_sub_prefix}:ref:refs/heads/main"]
     }
   }
 }
