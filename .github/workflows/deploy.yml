@@ -1,0 +1,73 @@
+name: Deploy
+
+# Continuous deployment: runs after CI succeeded on main.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build, push to ECR & deploy to ECS
+    # Skipped until the AWS bootstrap has been done and the variable is set.
+    if: github.event.workflow_run.conclusion == 'success' && vars.AWS_ACCOUNT_ID != ''
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      PROJECT: devops-pipeline-demo
+      AWS_REGION: eu-west-1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/devops-pipeline-demo-gha-deploy
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push image to ECR
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/${{ env.PROJECT }}:${{ env.SHA }}
+          build-args: APP_VERSION=${{ env.SHA }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform init
+        working-directory: terraform/infra
+        run: terraform init -input=false -backend-config="bucket=${{ env.PROJECT }}-tfstate-${{ vars.AWS_ACCOUNT_ID }}"
+
+      - name: Terraform apply
+        working-directory: terraform/infra
+        run: terraform apply -input=false -auto-approve -var image_tag=${{ env.SHA }}
+
+      - name: Smoke test
+        run: |
+          TASK=$(aws ecs list-tasks --cluster "$PROJECT" --service-name "$PROJECT" --query 'taskArns[0]' --output text)
+          ENI=$(aws ecs describe-tasks --cluster "$PROJECT" --tasks "$TASK" \
+            --query "tasks[0].attachments[0].details[?name=='networkInterfaceId'].value" --output text)
+          IP=$(aws ec2 describe-network-interfaces --network-interface-ids "$ENI" \
+            --query 'NetworkInterfaces[0].Association.PublicIp' --output text)
+          echo "Application reachable at http://$IP:8000"
+          curl --fail --silent --show-error --retry 6 --retry-delay 5 --retry-all-errors "http://$IP:8000/health"

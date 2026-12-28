@@ -1,0 +1,49 @@
+name: Terraform
+
+on:
+  pull_request:
+    paths:
+      - "terraform/**"
+      - ".github/workflows/terraform.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Format & validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive terraform
+      - name: Validate bootstrap
+        working-directory: terraform/bootstrap
+        run: terraform init -backend=false && terraform validate
+      - name: Validate infra
+        working-directory: terraform/infra
+        run: terraform init -backend=false && terraform validate
+
+  plan:
+    name: Plan (infra)
+    needs: validate
+    # Skipped until the AWS bootstrap has been done and the variable is set.
+    if: vars.AWS_ACCOUNT_ID != ''
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/devops-pipeline-demo-gha-plan
+          aws-region: eu-west-1
+      - uses: hashicorp/setup-terraform@v3
+      - name: Init
+        working-directory: terraform/infra
+        run: terraform init -backend-config="bucket=devops-pipeline-demo-tfstate-${{ vars.AWS_ACCOUNT_ID }}"
+      - name: Plan
+        working-directory: terraform/infra
+        # The real image tag only exists after a build on main, so use a placeholder.
+        run: terraform plan -input=false -var image_tag=plan-preview

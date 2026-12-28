@@ -9,3 +9,9 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+  - package-ecosystem: terraform
+    directory: /terraform/bootstrap
+    schedule: { interval: weekly }
+  - package-ecosystem: terraform
+    directory: /terraform/infra
+    schedule: { interval: weekly }
