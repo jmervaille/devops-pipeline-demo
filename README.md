@@ -1,20 +1,20 @@
 # devops-pipeline-demo
 
-Pipeline CI/CD complète construite pour apprendre et démontrer : FastAPI -> GitHub Actions -> Docker -> GHCR, puis AWS (Terraform + ECS Fargate).
+A complete CI/CD pipeline built to learn and demonstrate: FastAPI -> GitHub Actions -> Docker -> GHCR, then AWS (Terraform + ECS Fargate).
 
 ## Pipeline
 
 ```
-push / PR -> ruff (lint) -> pytest -> docker build -> push GHCR (sur main uniquement)
+push / PR -> ruff (lint) -> pytest -> docker build -> push GHCR (on main only)
 ```
 
-## Feuille de route
-- [x] API FastAPI + tests
-- [x] CI : lint, tests, build et push de l'image
-- [x] Sécurité : Trivy (deps + image), CodeQL, Dependabot, règles bandit via ruff
-- [x] Infra AWS avec Terraform (OIDC, ECR, ECS Fargate) : code �crit, bootstrap � appliquer
-- [ ] CD : déploiement automatique sur AWS
-- [ ] Observabilité
+## Roadmap
+- [x] FastAPI API + tests
+- [x] CI: lint, tests, image build and push
+- [x] Security: Trivy (deps + image), CodeQL, Dependabot, bandit rules via ruff
+- [x] AWS infrastructure with Terraform (OIDC, ECR, ECS Fargate): code written, bootstrap still to be applied
+- [ ] CD: automatic deployment to AWS
+- [ ] Observability
 
 ## AWS architecture
 
