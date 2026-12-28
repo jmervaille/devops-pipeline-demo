@@ -68,8 +68,8 @@ data "aws_ecr_repository" "app" {
   name = var.project
 }
 
+#trivy:ignore:AVD-AWS-0017 CloudWatch default encryption is enough for a demo; a CMK costs money
 resource "aws_cloudwatch_log_group" "app" {
-  #trivy:ignore:AVD-AWS-0017 CloudWatch default encryption is enough for a demo; a CMK costs money
   name              = "/ecs/${var.project}"
   retention_in_days = 7
 }
@@ -108,8 +108,8 @@ resource "aws_security_group" "app" {
   description = "Allow HTTP traffic to the demo application"
   vpc_id      = data.aws_vpc.default.id
 
+  #trivy:ignore:AVD-AWS-0107 The demo API is intentionally public (no load balancer in front)
   ingress {
-    #trivy:ignore:AVD-AWS-0107 The demo API is intentionally public (no load balancer in front)
     description = "Application port from anywhere"
     from_port   = 8000
     to_port     = 8000
@@ -117,8 +117,8 @@ resource "aws_security_group" "app" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
+  #trivy:ignore:AVD-AWS-0104 Outbound access is needed to pull the image and ship logs
   egress {
-    #trivy:ignore:AVD-AWS-0104 Outbound access is needed to pull the image and ship logs
     description = "All outbound traffic"
     from_port   = 0
     to_port     = 0

@@ -62,6 +62,7 @@ resource "aws_s3_bucket_versioning" "state" {
   }
 }
 
+#trivy:ignore:AVD-AWS-0132 SSE-S3 (AES256) is enough for a demo state bucket; a customer managed key costs money
 resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
   bucket = aws_s3_bucket.state.id
   rule {
