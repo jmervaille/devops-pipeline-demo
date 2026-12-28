@@ -11,7 +11,7 @@ push / PR -> ruff (lint) -> pytest -> docker build -> push GHCR (sur main unique
 ## Feuille de route
 - [x] API FastAPI + tests
 - [x] CI : lint, tests, build et push de l'image
-- [ ] Scan de sécurité (Trivy, CodeQL, Dependabot)
+- [x] Sécurité : Trivy (deps + image), CodeQL, Dependabot, règles bandit via ruff
 - [ ] Infra AWS avec Terraform (OIDC, ECR, ECS Fargate)
 - [ ] CD : déploiement automatique sur AWS
 - [ ] Observabilité
