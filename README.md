@@ -27,3 +27,13 @@ GitHub Actions --OIDC--> IAM role --> ECR (image) --> ECS Fargate (default VPC, 
 - `terraform/infra`: applied by the `Deploy` workflow on each merge to `main`.
 - Security: no AWS access key anywhere. The `plan` role is read-only and only trusts pull requests; the `deploy` role only trusts the `main` branch and has scoped permissions.
 - Cost: no NAT gateway and no load balancer, a few cents per day. Set `desired_count=0` to stop compute.
+
+## Data ingestion
+
+```
+aws s3 cp records.json s3://<project>-ingest-<account>/incoming/ -> Lambda -> DynamoDB (<project>-records)
+```
+
+- Upload a `.json` file under `incoming/`: either a JSON array of objects or JSON Lines. Every record needs a string `id`, which is the table key; re-uploading the same `id` overwrites it.
+- Code: `ingest_lambda/handler.py`. Infrastructure: `terraform/infra/ingest.tf`.
+- Cost: S3, DynamoDB (on-demand) and Lambda are pay-per-use, so effectively nothing when idle.
