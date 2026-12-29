@@ -271,6 +271,24 @@ data "aws_iam_policy_document" "deploy" {
     actions   = ["iam:CreateServiceLinkedRole"]
     resources = ["arn:aws:iam::${local.account_id}:role/aws-service-role/ecs.amazonaws.com/*"]
   }
+
+  # Data ingestion stack (S3 bucket -> Lambda -> DynamoDB table), project-prefixed names only.
+  statement {
+    actions   = ["s3:*"]
+    resources = ["arn:aws:s3:::${var.project}-ingest-*", "arn:aws:s3:::${var.project}-ingest-*/*"]
+  }
+  statement {
+    actions   = ["dynamodb:*"]
+    resources = ["arn:aws:dynamodb:${var.region}:${local.account_id}:table/${var.project}-*"]
+  }
+  statement {
+    actions   = ["lambda:*"]
+    resources = ["arn:aws:lambda:${var.region}:${local.account_id}:function:${var.project}-*"]
+  }
+  statement {
+    actions   = ["logs:*"]
+    resources = ["arn:aws:logs:${var.region}:${local.account_id}:log-group:/aws/lambda/${var.project}-*"]
+  }
 }
 
 resource "aws_iam_role_policy" "deploy" {
