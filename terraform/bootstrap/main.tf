@@ -274,8 +274,16 @@ data "aws_iam_policy_document" "deploy" {
 
   # Data ingestion stack (S3 bucket -> Lambda -> DynamoDB table), project-prefixed names only.
   statement {
-    actions   = ["s3:*"]
-    resources = ["arn:aws:s3:::${var.project}-ingest-*", "arn:aws:s3:::${var.project}-ingest-*/*"]
+    # Bucket-level management only (no object access), as needed by Terraform for ingest.tf.
+    actions = [
+      "s3:CreateBucket",
+      "s3:DeleteBucket",
+      "s3:PutBucketTagging",
+      "s3:PutBucketVersioning",
+      "s3:PutBucketPublicAccessBlock",
+      "s3:PutBucketNotification",
+    ]
+    resources = ["arn:aws:s3:::${var.project}-ingest-*"]
   }
   statement {
     actions   = ["dynamodb:*"]
